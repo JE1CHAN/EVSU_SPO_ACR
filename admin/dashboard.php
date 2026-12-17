@@ -24,26 +24,111 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $status = $_POST['manual_status'];
         }
 
-        $stmt = $conn->prepare("
-            INSERT INTO submissions (user_id, quarter_id, drive_link, remarks, date_submitted, status)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE
-                drive_link = VALUES(drive_link),
-                remarks = VALUES(remarks),
-                date_submitted = VALUES(date_submitted),
-                status = VALUES(status)
-        ");
-        $stmt->bind_param("iissss", $userId, $quarterId, $driveLink, $remarks, $dateSubmitted, $status);
-        $stmt->execute();
-        $flash = "ACR submission record saved successfully.";
+        $conn->begin_transaction();
+        try {
+            $beforeStmt = $conn->prepare("
+                SELECT id, drive_link, remarks, date_submitted, status
+                FROM submissions
+                WHERE user_id = ? AND quarter_id = ?
+                FOR UPDATE
+            ");
+            $beforeStmt->bind_param('ii', $userId, $quarterId);
+            $beforeStmt->execute();
+            $before = $beforeStmt->get_result()->fetch_assoc();
+
+            $stmt = $conn->prepare("
+                INSERT INTO submissions (user_id, quarter_id, drive_link, remarks, date_submitted, status)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    drive_link = VALUES(drive_link),
+                    remarks = VALUES(remarks),
+                    date_submitted = VALUES(date_submitted),
+                    status = VALUES(status)
+            ");
+            $stmt->bind_param("iissss", $userId, $quarterId, $driveLink, $remarks, $dateSubmitted, $status);
+            $stmt->execute();
+
+            $afterStmt = $conn->prepare("
+                SELECT id, drive_link, remarks, date_submitted, status
+                FROM submissions
+                WHERE user_id = ? AND quarter_id = ?
+                LIMIT 1
+            ");
+            $afterStmt->bind_param('ii', $userId, $quarterId);
+            $afterStmt->execute();
+            $after = $afterStmt->get_result()->fetch_assoc();
+            $submissionId = (int)$after['id'];
+            $afterValues = [
+                'drive_link' => $after['drive_link'],
+                'remarks' => $after['remarks'],
+                'date_submitted' => $after['date_submitted'],
+                'status' => $after['status'],
+            ];
+            $beforeValues = $before ? [
+                'drive_link' => $before['drive_link'],
+                'remarks' => $before['remarks'],
+                'date_submitted' => $before['date_submitted'],
+                'status' => $before['status'],
+            ] : null;
+
+            if ($beforeValues !== $afterValues) {
+                recordSubmissionAudit(
+                    $conn,
+                    $submissionId,
+                    $userId,
+                    $quarterId,
+                    $before ? 'updated' : 'created',
+                    $beforeValues,
+                    $afterValues
+                );
+            }
+            $conn->commit();
+            $flash = "ACR submission record saved successfully.";
+        } catch (Throwable $e) {
+            $conn->rollback();
+            throw $e;
+        }
     }
 
     if ($action === 'delete_submission') {
         $subId = (int)$_POST['submission_id'];
-        $stmt = $conn->prepare("DELETE FROM submissions WHERE id = ?");
-        $stmt->bind_param("i", $subId);
-        $stmt->execute();
-        $flash = "Submission record deleted.";
+        $beforeStmt = $conn->prepare("
+            SELECT id, user_id, quarter_id, drive_link, remarks, date_submitted, status
+            FROM submissions
+            WHERE id = ?
+            LIMIT 1
+        ");
+        $beforeStmt->bind_param('i', $subId);
+        $beforeStmt->execute();
+        $before = $beforeStmt->get_result()->fetch_assoc();
+
+        if ($before) {
+            $conn->begin_transaction();
+            try {
+                $stmt = $conn->prepare("DELETE FROM submissions WHERE id = ?");
+                $stmt->bind_param("i", $subId);
+                $stmt->execute();
+                recordSubmissionAudit(
+                    $conn,
+                    $subId,
+                    (int)$before['user_id'],
+                    (int)$before['quarter_id'],
+                    'deleted',
+                    [
+                        'drive_link' => $before['drive_link'],
+                        'remarks' => $before['remarks'],
+                        'date_submitted' => $before['date_submitted'],
+                        'status' => $before['status'],
+                    ],
+                    null
+                );
+                $conn->commit();
+                $flash = "Submission record deleted.";
+            } catch (Throwable $e) {
+                $conn->rollback();
+                throw $e;
+            }
+        }
     }
 }
 
@@ -142,7 +227,6 @@ include '../includes/header.php';
     </div>
 <?php endif; ?>
 
-<!-- KPI SUMMARY CARDS -->
 <div class="row g-3 mb-4 kpi-grid">
     <div class="col-6 col-lg-3">
         <div class="card kpi-card shadow-sm border-start border-4 border-primary">
@@ -191,7 +275,6 @@ include '../includes/header.php';
     </div>
 </div>
 
-<!-- FILTER BAR -->
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-header bg-white section-heading"><i class="bi bi-funnel me-2 text-muted"></i>Filter submissions</div>
     <div class="card-body">
@@ -234,7 +317,6 @@ include '../includes/header.php';
     </div>
 </div>
 
-<!-- MONITORING TABLE -->
 <div class="card shadow-sm border-0">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <span class="section-heading">Team submission status</span>
@@ -290,6 +372,10 @@ include '../includes/header.php';
                                 data-bs-target="#editModal<?= $row['user_id'] ?>">
                                 <i class="bi bi-pencil-square"></i> Edit
                             </button>
+                            <a class="btn btn-sm btn-outline-secondary"
+                               href="submission_history.php?user_id=<?= (int)$row['user_id'] ?>&amp;quarter_id=<?= $selectedQuarterId ?>">
+                                <i class="bi bi-clock-history"></i> History
+                            </a>
                             <?php if ($row['submission_id']): ?>
                                 <form method="POST" class="d-inline" onsubmit="return confirm('Delete this ACR entry?');">
                                     <input type="hidden" name="action" value="delete_submission">
@@ -353,7 +439,6 @@ include '../includes/header.php';
     </div>
 <?php endforeach; ?>
 
-<!-- CREATE SUBMISSION MODAL -->
 <div class="modal fade" id="createModal" tabindex="-1">
     <div class="modal-dialog">
         <form method="POST" class="modal-content">

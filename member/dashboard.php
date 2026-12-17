@@ -21,15 +21,64 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit_acr'])) {
         $nowStr = date('Y-m-d H:i:s');
         $status = (new DateTime($nowStr) > new DateTime($quarter['deadline'])) ? 'Late' : 'Submitted';
 
-        $stmt = $conn->prepare("
-            INSERT INTO submissions (user_id, quarter_id, drive_link, remarks, date_submitted, status)
-            VALUES (?, ?, ?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE
-                drive_link = VALUES(drive_link), remarks = VALUES(remarks),
-                date_submitted = VALUES(date_submitted), status = VALUES(status)
-        ");
-        $stmt->bind_param("iissss", $userId, $quarterId, $driveLink, $remarks, $nowStr, $status);
-        $stmt->execute();
+        $conn->begin_transaction();
+        try {
+            $beforeStmt = $conn->prepare("
+                SELECT id, drive_link, remarks, date_submitted, status
+                FROM submissions
+                WHERE user_id = ? AND quarter_id = ?
+                FOR UPDATE
+            ");
+            $beforeStmt->bind_param('ii', $userId, $quarterId);
+            $beforeStmt->execute();
+            $before = $beforeStmt->get_result()->fetch_assoc();
+
+            $stmt = $conn->prepare("
+                INSERT INTO submissions (user_id, quarter_id, drive_link, remarks, date_submitted, status)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    drive_link = VALUES(drive_link), remarks = VALUES(remarks),
+                    date_submitted = VALUES(date_submitted), status = VALUES(status)
+            ");
+            $stmt->bind_param("iissss", $userId, $quarterId, $driveLink, $remarks, $nowStr, $status);
+            $stmt->execute();
+
+            $afterStmt = $conn->prepare("
+                SELECT id, drive_link, remarks, date_submitted, status
+                FROM submissions
+                WHERE user_id = ? AND quarter_id = ?
+                LIMIT 1
+            ");
+            $afterStmt->bind_param('ii', $userId, $quarterId);
+            $afterStmt->execute();
+            $after = $afterStmt->get_result()->fetch_assoc();
+            $afterValues = [
+                'drive_link' => $after['drive_link'],
+                'remarks' => $after['remarks'],
+                'date_submitted' => $after['date_submitted'],
+                'status' => $after['status'],
+            ];
+            $beforeValues = $before ? [
+                'drive_link' => $before['drive_link'],
+                'remarks' => $before['remarks'],
+                'date_submitted' => $before['date_submitted'],
+                'status' => $before['status'],
+            ] : null;
+
+            recordSubmissionAudit(
+                $conn,
+                (int)$after['id'],
+                $userId,
+                $quarterId,
+                $before ? 'updated' : 'created',
+                $beforeValues,
+                $afterValues
+            );
+            $conn->commit();
+        } catch (Throwable $e) {
+            $conn->rollback();
+            throw $e;
+        }
 
         $_SESSION['flash'] = "Your ACR link was logged as $status.";
         header("Location: " . $_SERVER['PHP_SELF']);

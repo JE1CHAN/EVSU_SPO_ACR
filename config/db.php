@@ -1,10 +1,4 @@
 <?php
-/**
- * Core Database Connection, Security Middleware, and Shared Domain Helpers
- * EVSU-OC SPO ACR Monitoring System
- */
-
-// Harden session cookie settings before starting session
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
         'lifetime' => 0,
@@ -20,7 +14,7 @@ date_default_timezone_set('Asia/Manila');
 $host = 'localhost';
 $db   = 'evsu_spo_acr';
 $user = 'root';
-$pass = ''; // Update if your MySQL has a password
+$pass = '';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
@@ -33,9 +27,6 @@ try {
     die('Unable to connect to the database. Please contact the system administrator.');
 }
 
-/**
- * Generates or retrieves the current user's anti-CSRF token.
- */
 function csrfToken(): string {
     if (empty($_SESSION['csrf_token'])) {
         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -43,16 +34,10 @@ function csrfToken(): string {
     return $_SESSION['csrf_token'];
 }
 
-/**
- * Outputs a hidden CSRF input field for HTML forms.
- */
 function csrfField(): string {
     return '<input type="hidden" name="csrf_token" value="' . htmlspecialchars(csrfToken(), ENT_QUOTES, 'UTF-8') . '">';
 }
 
-/**
- * Validates the submitted CSRF token on POST requests.
- */
 function verifyCsrf(): void {
     $submitted = $_POST['csrf_token'] ?? '';
     if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $submitted)) {
@@ -61,19 +46,13 @@ function verifyCsrf(): void {
     }
 }
 
-/**
- * Post-Redirect-Get (PRG) Flash Message Setter.
- */
 function setFlash(string $type, string $message): void {
     $_SESSION['flash'] = [
-        'type'    => $type, // 'success', 'danger', 'warning', 'info'
+        'type'    => $type,
         'message' => $message,
     ];
 }
 
-/**
- * Retrieves and clears the current flash message.
- */
 function getFlash(): ?array {
     if (!isset($_SESSION['flash'])) {
         return null;
@@ -83,9 +62,6 @@ function getFlash(): ?array {
     return $flash;
 }
 
-/**
- * Ensures the user is authenticated and their account is still active.
- */
 function requireLogin(): void {
     global $conn;
 
@@ -94,7 +70,6 @@ function requireLogin(): void {
         exit;
     }
 
-    // Re-verify active status in DB so deactivated accounts are immediately locked out
     $uid = (int)$_SESSION['user_id'];
     $stmt = $conn->prepare('SELECT role, is_active FROM users WHERE id = ? LIMIT 1');
     $stmt->bind_param('i', $uid);
@@ -108,13 +83,9 @@ function requireLogin(): void {
         exit;
     }
 
-    // Keep session role synced with DB in case an admin updated it
     $_SESSION['role'] = $user['role'];
 }
 
-/**
- * Ensures the authenticated user holds Admin privileges.
- */
 function requireAdmin(): void {
     requireLogin();
     if (($_SESSION['role'] ?? '') !== 'admin') {
@@ -123,10 +94,6 @@ function requireAdmin(): void {
     }
 }
 
-/**
- * Validates that a submitted URL is a safe HTTPS URL (blocks javascript: XSS payloads)
- * and restricts to valid web/Google Drive URLs.
- */
 function validateDriveUrl(string $url): bool {
     $url = trim($url);
     if (!filter_var($url, FILTER_VALIDATE_URL)) {
@@ -141,7 +108,6 @@ function validateDriveUrl(string $url): bool {
         return false;
     }
 
-    // Allow Google Drive / Google Docs links (including subdomains)
     $allowedHosts = ['drive.google.com', 'docs.google.com'];
     foreach ($allowedHosts as $allowed) {
         if ($host === $allowed || str_ends_with($host, '.' . $allowed)) {
@@ -152,10 +118,6 @@ function validateDriveUrl(string $url): bool {
     return false;
 }
 
-/**
- * Computes real-time monitoring status for a user in a given quarter.
- * Respects explicit admin manual overrides; otherwise computes from deadline.
- */
 function computeEffectiveStatus(?string $submissionStatus, ?string $dateSubmitted, string $deadline, int $isManualOverride = 0): string {
     $now = new DateTime();
     $due = new DateTime($deadline);
@@ -172,4 +134,58 @@ function computeEffectiveStatus(?string $submissionStatus, ?string $dateSubmitte
     }
 
     return ($now > $due) ? 'Missing' : 'Pending';
+}
+
+function recordSubmissionAudit(
+    mysqli $conn,
+    ?int $submissionId,
+    int $memberId,
+    int $quarterId,
+    string $action,
+    ?array $previousValues,
+    ?array $newValues
+): void {
+    $memberStmt = $conn->prepare('SELECT full_name FROM users WHERE id = ? LIMIT 1');
+    $memberStmt->bind_param('i', $memberId);
+    $memberStmt->execute();
+    $member = $memberStmt->get_result()->fetch_assoc();
+
+    $quarterStmt = $conn->prepare('SELECT quarter_name FROM quarters WHERE id = ? LIMIT 1');
+    $quarterStmt->bind_param('i', $quarterId);
+    $quarterStmt->execute();
+    $quarter = $quarterStmt->get_result()->fetch_assoc();
+
+    if (!$member || !$quarter) {
+        throw new RuntimeException('Cannot record submission history for an unknown member or quarter.');
+    }
+
+    $actorId = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+    $actorName = (string)($_SESSION['full_name'] ?? 'Unknown user');
+    $actorRole = (string)($_SESSION['role'] ?? 'unknown');
+    $memberName = $member['full_name'];
+    $quarterName = $quarter['quarter_name'];
+    $previousJson = $previousValues === null ? null : json_encode($previousValues, JSON_THROW_ON_ERROR);
+    $newJson = $newValues === null ? null : json_encode($newValues, JSON_THROW_ON_ERROR);
+
+    $auditStmt = $conn->prepare("
+        INSERT INTO submission_audit
+            (submission_id, member_id, member_name, quarter_id, quarter_name,
+             actor_user_id, actor_name, actor_role, action, previous_values, new_values)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ");
+    $auditStmt->bind_param(
+        'iisisisssss',
+        $submissionId,
+        $memberId,
+        $memberName,
+        $quarterId,
+        $quarterName,
+        $actorId,
+        $actorName,
+        $actorRole,
+        $action,
+        $previousJson,
+        $newJson
+    );
+    $auditStmt->execute();
 }

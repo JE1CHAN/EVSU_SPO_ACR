@@ -352,7 +352,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             letter-spacing: -0.02em;
         }
 
-        /* Clearer fields */
         .form-control {
             border-color: #c9ced8;
         }
@@ -363,13 +362,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             transform: none;
         }
 
-        /* Easier to read */
         .login-help {
             color: #5f6876;
             font-size: .875rem;
         }
 
-        /* Less decoration */
         body {
             background: #f5f6f8;
         }

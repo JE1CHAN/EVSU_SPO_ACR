@@ -1,15 +1,9 @@
--- ============================================================================
--- EVSU-OC Student Publication Office (SPO) - ACR Monitoring System
--- Database Schema & Seed Data
--- ============================================================================
-
 CREATE DATABASE IF NOT EXISTS evsu_spo_acr
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
 USE evsu_spo_acr;
 
--- 1. Users Table (SPO Adviser, Editorial Board, Staff)
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     full_name VARCHAR(120) NOT NULL,
@@ -23,7 +17,6 @@ CREATE TABLE IF NOT EXISTS users (
     INDEX idx_users_dept_active (department, is_active)
 ) ENGINE=InnoDB;
 
--- 2. Quarters & Submission Windows Table
 CREATE TABLE IF NOT EXISTS quarters (
     id INT AUTO_INCREMENT PRIMARY KEY,
     quarter_name VARCHAR(50) NOT NULL UNIQUE,
@@ -33,7 +26,6 @@ CREATE TABLE IF NOT EXISTS quarters (
     INDEX idx_quarters_active (is_active)
 ) ENGINE=InnoDB;
 
--- 3. ACR Submissions Table
 CREATE TABLE IF NOT EXISTS submissions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -49,9 +41,24 @@ CREATE TABLE IF NOT EXISTS submissions (
     CONSTRAINT fk_sub_quarter FOREIGN KEY (quarter_id) REFERENCES quarters(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- ============================================================================
--- Seed Default Accounts (Default password for all seed accounts: password123)
--- ============================================================================
+CREATE TABLE IF NOT EXISTS submission_audit (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    submission_id INT DEFAULT NULL,
+    member_id INT NOT NULL,
+    member_name VARCHAR(120) NOT NULL,
+    quarter_id INT NOT NULL,
+    quarter_name VARCHAR(50) NOT NULL,
+    actor_user_id INT DEFAULT NULL,
+    actor_name VARCHAR(120) NOT NULL,
+    actor_role VARCHAR(20) NOT NULL,
+    action ENUM('created', 'updated', 'deleted') NOT NULL,
+    previous_values LONGTEXT DEFAULT NULL,
+    new_values LONGTEXT DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_submission_audit_member_quarter (member_id, quarter_id, created_at),
+    INDEX idx_submission_audit_submission (submission_id)
+) ENGINE=InnoDB;
+
 INSERT INTO users (full_name, email, password_hash, position_title, role, department) VALUES
 ('Prof. Juan Dela Cruz', 'adviser@evsu.edu.ph', '$2y$10$b0JYhqyV8YPlMB/qqlT.CuwBBkgG..r4LTexA8TVto.7nHmLitECq', 'SPO Adviser', 'admin', 'Administration'),
 ('Maria Clara Santos', 'eic@evsu.edu.ph', '$2y$10$b0JYhqyV8YPlMB/qqlT.CuwBBkgG..r4LTexA8TVto.7nHmLitECq', 'Editor-in-Chief (Editorial Board)', 'admin', 'Writers Department'),
@@ -60,14 +67,5 @@ INSERT INTO users (full_name, email, password_hash, position_title, role, depart
 ('Carlo Villanueva', 'carlo.creatives@evsu.edu.ph', '$2y$10$b0JYhqyV8YPlMB/qqlT.CuwBBkgG..r4LTexA8TVto.7nHmLitECq', 'Layout Artist (Staff)', 'member', 'Creatives Department'),
 ('Bianca Torres', 'bianca.media@evsu.edu.ph', '$2y$10$b0JYhqyV8YPlMB/qqlT.CuwBBkgG..r4LTexA8TVto.7nHmLitECq', 'Photojournalist (Staff)', 'member', 'Media Department');
 
--- Seed Sample Quarter
 INSERT INTO quarters (quarter_name, deadline, is_active) VALUES
 ('Q4 2026', '2026-12-15 23:59:59', 1);
-
--- ============================================================================
--- MIGRATION NOTE: If you already imported the old database.sql, run this SQL
--- in phpMyAdmin instead of re-importing the whole file:
---
--- ALTER TABLE submissions
--- ADD COLUMN is_manual_override TINYINT(1) NOT NULL DEFAULT 0 AFTER status;
--- ============================================================================
