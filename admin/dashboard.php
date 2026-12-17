@@ -227,7 +227,6 @@ include '../includes/header.php';
     </div>
 <?php endif; ?>
 
-<!-- KPI SUMMARY CARDS -->
 <div class="row g-3 mb-4 kpi-grid">
     <div class="col-6 col-lg-3">
         <div class="card kpi-card shadow-sm border-start border-4 border-primary">
@@ -276,7 +275,6 @@ include '../includes/header.php';
     </div>
 </div>
 
-<!-- FILTER BAR -->
 <div class="card shadow-sm border-0 mb-4">
     <div class="card-header bg-white section-heading"><i class="bi bi-funnel me-2 text-muted"></i>Filter submissions</div>
     <div class="card-body">
@@ -319,7 +317,6 @@ include '../includes/header.php';
     </div>
 </div>
 
-<!-- MONITORING TABLE -->
 <div class="card shadow-sm border-0">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <span class="section-heading">Team submission status</span>
@@ -442,7 +439,6 @@ include '../includes/header.php';
     </div>
 <?php endforeach; ?>
 
-<!-- CREATE SUBMISSION MODAL -->
 <div class="modal fade" id="createModal" tabindex="-1">
     <div class="modal-dialog">
         <form method="POST" class="modal-content">
