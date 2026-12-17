@@ -37,8 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <title>Login | EVSU-OC SPO ACR Monitoring</title>
     <link rel="icon" href="../assets/spo-logo.jpg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Grenze+Gotisch:wght@500;600&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
     <style>
@@ -124,21 +123,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             .brand-copy { margin-bottom: 0; font-size: .88rem; }
             .login-panel { padding: 34px 26px; }
         }
+        body { font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif; }
+.brand-panel h1 { margin-top: 20px; }
+.brand-copy { margin: 8px 0 0; font-size: 1rem; font-weight: 500; }
+.login-panel h2 { margin: 0 0 24px; font-size: 2rem; letter-spacing: -0.02em; }
     </style>
 </head>
 <body>
 <main class="login-wrap">
     <div class="login-shell">
         <section class="brand-panel">
-            <img class="brand-logo" src="../assets/spo-logo.jpg" alt="EVSU-OC SPO logo">
-            <h1>Observer</h1>
-            <div class="campus-label"><i class="bi bi-stars" aria-hidden="true"></i> EVSU · ORMOC</div>
-            <p class="brand-copy">Track progress. Celebrate impact.</p>
-        </section>
-        <section class="login-panel">
-            <div class="login-kicker">SPO PORTAL</div>
-            <h2>Welcome back</h2>
-            <p class="login-intro">Sign in to continue.</p>
+    <img class="brand-logo" src="../assets/spo-logo.jpg" alt="EVSU-OC SPO logo">
+    <h1>Observer</h1>
+    <p class="brand-copy">ACR Monitoring System</p>
+</section>
+<section class="login-panel">
+    <h2>Sign in</h2>
 
             <?php if ($error): ?>
                 <div class="alert alert-danger py-2 small" role="alert"><?= htmlspecialchars($error) ?></div>
@@ -167,7 +167,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p class="login-help"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Need access? Contact your administrator.</p>
         </section>
     </div>
-    <footer class="login-footer">EVSU · Ormoc Campus</footer>
 </main>
 <script>
     const passwordInput = document.getElementById('password');
