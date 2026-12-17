@@ -95,8 +95,37 @@ $statusStyle = fn($s) => match($s) {
 <?php endif; ?>
 
 <div class="member-dashboard">
-    <div class="page-heading">
+    <div class="dashboard-hero mb-4">
         <h1 class="page-title">My ACR</h1>
+        <?php if ($activeQuarter): ?>
+        <div class="quarter-meta">
+            <span class="quarter-name"><i class="bi bi-calendar3" aria-hidden="true"></i><?= htmlspecialchars($activeQuarter['quarter_name']) ?></span>
+            <span>Deadline <?= date('M d, Y · h:i A', strtotime($activeQuarter['deadline'])) ?></span>
+        </div>
+        <?php endif; ?>
+    </div>
+
+    <?php
+    $cards = [
+        ['My status', $activeQuarter ? computeEffectiveStatus($currentSubmission['raw_status'] ?? null, $currentSubmission['date_submitted'] ?? null, $activeQuarter['deadline']) : '—', 'bi-check-circle-fill'],
+        ['Days left', $activeQuarter ? max(0, (int)ceil((strtotime($activeQuarter['deadline']) - time()) / 86400)) : '—', 'bi-clock-fill'],
+        ['Reports submitted', count(array_filter($history, fn($h) => !empty($h['date_submitted']))), 'bi-file-earmark-check-fill'],
+    ];
+    ?>
+    <div class="row g-3 mb-4">
+        <?php foreach ($cards as [$label, $value, $cardIcon]): ?>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="kpi-label"><?= $label ?></div>
+                        <div class="kpi-value"><?= $value ?></div>
+                    </div>
+                    <span class="kpi-icon"><i class="bi <?= $cardIcon ?>" aria-hidden="true"></i></span>
+                </div>
+            </div>
+        </div>
+        <?php endforeach; ?>
     </div>
 
     <div class="row g-4">
@@ -112,9 +141,7 @@ $statusStyle = fn($s) => match($s) {
                         $myStatus = computeEffectiveStatus($currentSubmission['raw_status'] ?? null, $currentSubmission['date_submitted'] ?? null, $activeQuarter['deadline']);
                         [$color, $icon] = $statusStyle($myStatus);
                     ?>
-                    <h2 class="section-heading mb-1"><?= htmlspecialchars($activeQuarter['quarter_name']) ?></h2>
-                    <div class="fw-bold <?= $color ?>"><i class="bi <?= $icon ?> me-1" aria-hidden="true"></i><?= $myStatus ?></div>
-                    <div class="small text-muted mb-4">Due <?= date('M d, Y · h:i A', strtotime($activeQuarter['deadline'])) ?></div>
+                    <h2 class="section-heading mb-3">Submit report</h2>
 
                     <form method="POST">
                         <input type="hidden" name="quarter_id" value="<?= (int)$activeQuarter['id'] ?>">
@@ -177,3 +204,5 @@ $statusStyle = fn($s) => match($s) {
         </div>
     </div>
 </div>
+
+<?php include '../includes/footer.php'; ?>
