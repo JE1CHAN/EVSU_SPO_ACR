@@ -372,6 +372,10 @@ include '../includes/header.php';
                                 data-bs-target="#editModal<?= $row['user_id'] ?>">
                                 <i class="bi bi-pencil-square"></i> Edit
                             </button>
+                            <a class="btn btn-sm btn-outline-secondary"
+                               href="submission_history.php?user_id=<?= (int)$row['user_id'] ?>&amp;quarter_id=<?= $selectedQuarterId ?>">
+                                <i class="bi bi-clock-history"></i> History
+                            </a>
                             <?php if ($row['submission_id']): ?>
                                 <form method="POST" class="d-inline" onsubmit="return confirm('Delete this ACR entry?');">
                                     <input type="hidden" name="action" value="delete_submission">
@@ -379,10 +383,6 @@ include '../includes/header.php';
                                     <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
                                 </form>
                             <?php endif; ?>
-                            <a class="btn btn-sm btn-outline-info"
-                               href="submission_history.php?user_id=<?= (int)$row['user_id'] ?>&amp;quarter_id=<?= $selectedQuarterId ?>">
-                                <i class="bi bi-clock-history"></i> History
-                            </a>
                         </td>
                     </tr>
 
