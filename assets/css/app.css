@@ -496,3 +496,44 @@ main > :not(.modal):not(.toast-container):not(.app-toast) {
 
 /* No pill around the quarter name */
 .quarter-meta .quarter-name { padding: 0; background: none; font-size: 0.95rem; }
+
+/* ===== Light dashboard ===== */
+
+/* Sidebar matches the background */
+.sidebar { background: var(--page-bg); color: var(--text-main); border-right: 0; }
+.sidebar .border-light { border-color: var(--border-subtle) !important; }
+.sidebar .brand-lockup strong { color: var(--evsu-maroon); }
+.sidebar .brand-lockup small { color: var(--text-muted); }
+.sidebar .brand-lockup img { border: 0; border-radius: 0; object-fit: contain; }
+.sidebar .nav-link { color: var(--text-muted); border-radius: 10px; }
+.sidebar .nav-link:hover { background: #fff; color: var(--text-main); }
+.sidebar .nav-link.active { background: var(--evsu-maroon); color: #fff; }
+.sidebar :focus-visible { outline-color: var(--evsu-maroon); }
+
+/* Big welcome, no box */
+.topbar { background: none; border: 0; margin-top: 12px; padding: 12px 0; }
+.topbar-welcome { font-size: clamp(2rem, 3vw, 2.75rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.topbar-role { font-size: 0.95rem; }
+.page-title { font-size: 1.6rem; }
+.page-eyebrow, .page-description { display: none; }
+
+/* Softer cards */
+.card, .dashboard-hero { border: 0 !important; border-radius: 16px !important; }
+.card { overflow: hidden; }
+.btn, .form-control, .form-select { border-radius: 10px !important; }
+
+/* Big numbers, one color */
+.kpi-value { font-size: 3rem; color: var(--text-main) !important; letter-spacing: -0.02em; }
+
+/* Icons without box */
+.kpi-icon { background: none; border: 0; font-size: 1.75rem; }
+
+/* Bigger names, no pills in the table */
+.table tbody td:first-child { font-size: 1.1rem; }
+.table tbody td:first-child :is(small, .small) { font-size: 0.85rem; }
+.table td .badge.bg-light, .card-header .badge.bg-light {
+    background: none !important; border: 0 !important; padding: 0;
+    font-size: 0.875rem; font-weight: 400;
+}
+
+.topbar { margin-top: 9vh !important; }

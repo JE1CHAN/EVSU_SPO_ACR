@@ -151,7 +151,7 @@ include '../includes/header.php';
                     <div class="kpi-label">TEAM MEMBERS</div>
                     <div class="kpi-value"><?= $counts['Total'] ?></div>
                 </div>
-                <span class="kpi-icon kpi-icon-primary"><i class="bi bi-people" aria-hidden="true"></i></span>
+                <span class="kpi-icon kpi-icon-primary"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
             </div>
         </div>
     </div>
@@ -162,7 +162,7 @@ include '../includes/header.php';
                     <div class="kpi-label">ON TIME</div>
                     <div class="kpi-value text-success"><?= $counts['Submitted'] ?></div>
                 </div>
-                <span class="kpi-icon kpi-icon-success"><i class="bi bi-check2-circle" aria-hidden="true"></i></span>
+                <span class="kpi-icon kpi-icon-success"><i class="bi bi-check-circle-fill" aria-hidden="true"></i></span>
             </div>
         </div>
     </div>
@@ -173,7 +173,7 @@ include '../includes/header.php';
                     <div class="kpi-label">LATE</div>
                     <div class="kpi-value text-warning"><?= $counts['Late'] ?></div>
                 </div>
-                <span class="kpi-icon kpi-icon-warning"><i class="bi bi-clock-history" aria-hidden="true"></i></span>
+                <span class="kpi-icon kpi-icon-warning"><i class="bi bi-clock-fill" aria-hidden="true"></i></span>
             </div>
         </div>
     </div>
@@ -185,7 +185,7 @@ include '../includes/header.php';
                     <div class="kpi-value text-danger"><?= $counts['Pending'] + $counts['Missing'] ?></div>
                     <small class="text-muted"><?= $counts['Pending'] ?> pending · <?= $counts['Missing'] ?> missing</small>
                 </div>
-                <span class="kpi-icon kpi-icon-danger"><i class="bi bi-exclamation-circle" aria-hidden="true"></i></span>
+                <span class="kpi-icon kpi-icon-danger"><i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i></span>
             </div>
         </div>
     </div>
