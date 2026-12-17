@@ -166,6 +166,12 @@ main {
     line-height: 1.15;
 }
 
+.submission-history-page h1,
+.submission-history-page h2 {
+    font-family: 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    letter-spacing: normal;
+}
+
 .page-description {
     margin: 4px 0 0;
     color: var(--text-muted);

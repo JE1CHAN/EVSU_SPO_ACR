@@ -173,3 +173,57 @@ function computeEffectiveStatus(?string $submissionStatus, ?string $dateSubmitte
 
     return ($now > $due) ? 'Missing' : 'Pending';
 }
+
+function recordSubmissionAudit(
+    mysqli $conn,
+    ?int $submissionId,
+    int $memberId,
+    int $quarterId,
+    string $action,
+    ?array $previousValues,
+    ?array $newValues
+): void {
+    $memberStmt = $conn->prepare('SELECT full_name FROM users WHERE id = ? LIMIT 1');
+    $memberStmt->bind_param('i', $memberId);
+    $memberStmt->execute();
+    $member = $memberStmt->get_result()->fetch_assoc();
+
+    $quarterStmt = $conn->prepare('SELECT quarter_name FROM quarters WHERE id = ? LIMIT 1');
+    $quarterStmt->bind_param('i', $quarterId);
+    $quarterStmt->execute();
+    $quarter = $quarterStmt->get_result()->fetch_assoc();
+
+    if (!$member || !$quarter) {
+        throw new RuntimeException('Cannot record submission history for an unknown member or quarter.');
+    }
+
+    $actorId = isset($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null;
+    $actorName = (string)($_SESSION['full_name'] ?? 'Unknown user');
+    $actorRole = (string)($_SESSION['role'] ?? 'unknown');
+    $memberName = $member['full_name'];
+    $quarterName = $quarter['quarter_name'];
+    $previousJson = $previousValues === null ? null : json_encode($previousValues, JSON_THROW_ON_ERROR);
+    $newJson = $newValues === null ? null : json_encode($newValues, JSON_THROW_ON_ERROR);
+
+    $auditStmt = $conn->prepare("
+        INSERT INTO submission_audit
+            (submission_id, member_id, member_name, quarter_id, quarter_name,
+             actor_user_id, actor_name, actor_role, action, previous_values, new_values)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ");
+    $auditStmt->bind_param(
+        'iisisisssss',
+        $submissionId,
+        $memberId,
+        $memberName,
+        $quarterId,
+        $quarterName,
+        $actorId,
+        $actorName,
+        $actorRole,
+        $action,
+        $previousJson,
+        $newJson
+    );
+    $auditStmt->execute();
+}

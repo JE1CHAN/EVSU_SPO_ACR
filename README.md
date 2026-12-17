@@ -11,6 +11,11 @@
 3. Start **Apache** and **MySQL**, open **phpMyAdmin** (`http://localhost/phpmyadmin`), and import `database.sql`.
 4. Open `http://localhost/evsu_spo_acr/` in your browser.
 
+## Submission Audit Trail
+The admin monitoring dashboard provides a History view for each member and quarter. It records submission creation, edits, and deletion, including the actor, timestamp, and before/after values.
+
+For an existing database, run `migration_submission_audit.sql` in phpMyAdmin. Fresh imports of `database.sql` create the audit table automatically. The history starts from the migration; existing submissions are not backfilled.
+
 ## Demo Accounts (Password for all: `password123`)
 - **SPO Adviser (Admin):** `adviser@evsu.edu.ph`
 - **Editor-in-Chief / Editorial Board (Admin):** `eic@evsu.edu.ph`
