@@ -577,3 +577,44 @@ main > :not(.modal):not(.toast-container):not(.app-toast) {
 }
 
 .topbar { margin-top: 9vh !important; }
+
+/* ===== Team directory: more breathing room ===== */
+main:has(input[type="email"]) .page-title { margin-bottom: 8px; }
+main:has(input[type="email"]) .row { --bs-gutter-x: 2rem; --bs-gutter-y: 2rem; }
+main:has(input[type="email"]) .card-header { padding: 22px 28px; background: #fff !important; }
+main:has(input[type="email"]) .card-body { padding: 8px 28px 28px; }
+
+/* Form */
+main:has(input[type="email"]) form .mb-3 { margin-bottom: 22px !important; }
+main:has(input[type="email"]) .form-label { margin-bottom: 8px; }
+main:has(input[type="email"]) :is(.form-control, .form-select, form .btn) { min-height: 46px; }
+
+/* Table */
+main:has(input[type="email"]) .table :is(th, td) { padding: 20px 16px; }
+main:has(input[type="email"]) .table :is(th, td):first-child { padding-left: 28px; }
+main:has(input[type="email"]) .table td { font-size: 0.9rem; }
+
+/* Name stands out, email stays quiet */
+main:has(input[type="email"]) .table td:first-child { font-size: 0.875rem; color: var(--text-muted); }
+main:has(input[type="email"]) .table td:first-child::first-line {
+    font-size: 1.05rem; font-weight: 700; color: var(--text-main);
+}
+
+/* No row icons, no status pill */
+main:has(input[type="email"]) .table td i { display: none; }
+main:has(input[type="email"]) .table .badge {
+    background: none !important; border: 0 !important; padding: 0;
+    color: #146c43 !important; font-size: 0.9rem;
+}
+
+main:has(.table input[type="datetime-local"]) .row { --bs-gutter-x: 2rem; --bs-gutter-y: 2rem; }
+main:has(.table input[type="datetime-local"]) .card-header { padding: 22px 28px; background: #fff !important; }
+main:has(.table input[type="datetime-local"]) .card-body { padding: 8px 28px 28px; }
+main:has(.table input[type="datetime-local"]) .table :is(th, td) { padding: 20px 16px; }
+main:has(.table input[type="datetime-local"]) .table :is(th, td):first-child { padding-left: 28px; }
+main:has(.table input[type="datetime-local"]) form .mb-3 { margin-bottom: 22px !important; }
+
+/* Plain status text instead of a pill */
+main:has(.table input[type="datetime-local"]) .table .badge {
+    background: none !important; padding: 0; color: #146c43 !important; font-size: 0.9rem;
+}
