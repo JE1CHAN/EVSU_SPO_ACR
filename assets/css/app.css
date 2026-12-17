@@ -535,5 +535,45 @@ main > :not(.modal):not(.toast-container):not(.app-toast) {
     background: none !important; border: 0 !important; padding: 0;
     font-size: 0.875rem; font-weight: 400;
 }
+/* Smooth fade for dropdowns */
+@supports (appearance: base-select) {
+    select.form-select,
+    select.form-select::picker(select) { appearance: base-select; }
+
+    select.form-select {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background-image: none; /* avoids a double arrow */
+        padding-right: 12px;
+    }
+
+    select.form-select::picker(select) {
+        margin-top: 4px;
+        padding: 6px;
+        background: #fff;
+        border: 1px solid var(--border-subtle);
+        border-radius: 10px;
+        box-shadow: 0 12px 32px rgba(37, 42, 52, 0.14);
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: opacity 180ms ease, transform 180ms ease,
+                    display 180ms allow-discrete, overlay 180ms allow-discrete;
+    }
+
+    select.form-select:open::picker(select) { opacity: 1; transform: none; }
+
+    @starting-style {
+        select.form-select:open::picker(select) { opacity: 0; transform: translateY(-6px); }
+    }
+
+    select.form-select option { padding: 8px 12px; border-radius: 6px; }
+    select.form-select option:hover { background: var(--surface-subtle); }
+    select.form-select option:checked { background: var(--evsu-gold-soft); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    select.form-select::picker(select) { transition: none; }
+}
 
 .topbar { margin-top: 9vh !important; }
